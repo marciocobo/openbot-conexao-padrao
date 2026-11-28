@@ -1,0 +1,7 @@
+# openbot-piloto
+
+Projeto de teste do time de agentes do OpenBot ([arquitetura-openbot](https://github.com/marciocobo/arquitetura-openbot)).
+
+- App fictício, sem publicação em loja, site ou servidor, e sem dados reais.
+- Stack de referência: Kotlin Multiplatform (`shared`, `androidApp`, `iosApp`), web em Next.js e backend com PostgreSQL.
+- Pedidos ao time: abra uma issue com o modelo **Especificação**, **Bug** ou **Correção**.
