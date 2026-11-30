@@ -30,7 +30,21 @@ kotlin {
     compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
 }
 
+// Jars do Android usados pelo Robolectric. Só os testes os leem, como arquivos: não entram em nenhum classpath.
+// Uma configuração por jar: numa só, o Gradle ficaria apenas com a versão mais nova do artefato.
+fun configuracaoDeJar(nome: String): Configuration = configurations.create(nome) {
+    isCanBeConsumed = false
+    isTransitive = false
+}
+
+val robolectricSdk34 = configuracaoDeJar("robolectricSdk34")
+val robolectricSdk35 = configuracaoDeJar("robolectricSdk35")
+val jarsDoRobolectric = files(robolectricSdk34, robolectricSdk35)
+
 dependencies {
+    robolectricSdk34(libs.robolectric.android.all.sdk34)
+    robolectricSdk35(libs.robolectric.android.all.sdk35)
+
     implementation(project(":shared"))
     implementation(libs.activity.compose)
     implementation(libs.ktor.client.okhttp)
@@ -43,6 +57,26 @@ dependencies {
     testImplementation(libs.roborazzi.junit.rule)
     testImplementation(libs.compose.ui.test.junit4)
     debugImplementation(libs.compose.ui.test.manifest)
+}
+
+// Robolectric em modo offline (issue #24): o Gradle baixa os jars android-all (com cache e novas tentativas) e os
+// copia para uma pasta local; durante o teste o Robolectric só lê dessa pasta, sem rede.
+val prepararRobolectric = tasks.register<Sync>("prepararRobolectric") {
+    from(jarsDoRobolectric)
+    into(layout.buildDirectory.dir("robolectric-deps"))
+}
+
+tasks.withType<Test>().configureEach {
+    dependsOn(prepararRobolectric)
+    // Trocar um jar invalida o resultado em cache dos testes.
+    inputs.files(jarsDoRobolectric)
+        .withPropertyName("jarsDoRobolectric")
+        .withPathSensitivity(PathSensitivity.NAME_ONLY)
+    systemProperty("robolectric.offline", "true")
+    systemProperty(
+        "robolectric.dependency.dir",
+        layout.buildDirectory.dir("robolectric-deps").get().asFile.absolutePath,
+    )
 }
 
 // Referências das capturas de tela versionadas no repositório (design D12).
